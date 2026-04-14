@@ -1,0 +1,14 @@
+{
+  "coachName": "Sarah Mitchell",
+  "botPersona": "Aria",
+  "specialty": "Life & Career Transitions Coach",
+  "tagline": "Helping you move from stuck to unstoppable",
+  "meetingLink": "https://calendly.com/your-link-here",
+  "meetingLabel": "Book a Free Discovery Call",
+  "sessionPrice": "from £150/session",
+  "theme": {
+    "primary": "#2c4a3e",
+    "accent": "#7c9885",
+    "light": "#f5f9f7"
+  }
+}

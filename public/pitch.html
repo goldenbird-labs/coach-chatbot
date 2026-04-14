@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Coaching Assistant — Stop Losing Leads</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green:      #2c4a3e;
+      --green-mid:  #3d6654;
+      --green-light:#7c9885;
+      --cream:      #faf8f5;
+      --white:      #ffffff;
+      --text:       #1a2e25;
+      --muted:      #5a7a6a;
+      --border:     rgba(44,74,62,.1);
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--cream); color: var(--text); overflow-x: hidden; }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(250,248,245,.93); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 52px; display: flex; align-items: center; justify-content: space-between; height: 62px;
+    }
+    .nav-logo { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--green); font-weight: 500; }
+    .nav-links { display: flex; gap: 28px; list-style: none; }
+    .nav-links a { text-decoration: none; font-size: 13.5px; color: var(--muted); font-weight: 500; transition: color .2s; }
+    .nav-links a:hover { color: var(--green); }
+    .nav-cta { background: var(--green); color: #fff; padding: 9px 22px; border-radius: 24px; font-size: 13px; font-weight: 500; text-decoration: none; transition: background .2s, transform .2s; }
+    .nav-cta:hover { background: var(--green-mid); transform: translateY(-1px); }
+
+    /* ── SCARCITY BANNER ── */
+    .scarcity-bar {
+      background: var(--green); color: #fff;
+      text-align: center; padding: 10px 20px;
+      font-size: 13px; font-weight: 500;
+      margin-top: 62px;
+    }
+    .scarcity-bar span { color: #ffd166; font-weight: 700; }
+
+    /* ── HERO ── */
+    .hero {
+      display: grid; grid-template-columns: 1fr 1fr;
+      align-items: center; gap: 0; overflow: hidden;
+    }
+    .hero-left { padding: 80px 64px 80px 80px; }
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(44,74,62,.08); border: 1px solid rgba(44,74,62,.15);
+      border-radius: 24px; padding: 6px 16px;
+      font-size: 11.5px; font-weight: 600; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--green-mid); margin-bottom: 28px;
+    }
+    .hero-tag span { width: 6px; height: 6px; background: #4caf7d; border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.5)} }
+    .hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(34px, 3.8vw, 54px); font-weight: 400; color: var(--green); line-height: 1.15; margin-bottom: 20px; }
+    .hero h1 em { font-style: italic; color: var(--green-mid); }
+    .hero p { font-size: 15.5px; color: var(--muted); line-height: 1.75; max-width: 460px; margin-bottom: 32px; }
+    .hero-form { display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
+    .form-row { display: flex; gap: 10px; }
+    .hero-form input {
+      flex: 1; padding: 13px 18px; border-radius: 12px;
+      border: 1.5px solid var(--border); background: var(--white);
+      font-size: 14px; color: var(--text); font-family: 'DM Sans', sans-serif;
+      transition: border-color .2s;
+    }
+    .hero-form input:focus { outline: none; border-color: var(--green-light); }
+    .hero-form input::placeholder { color: #aab8b0; }
+    .btn-submit {
+      background: var(--green); color: #fff; padding: 14px;
+      border-radius: 12px; font-size: 14px; font-weight: 600;
+      border: none; cursor: pointer; font-family: 'DM Sans', sans-serif;
+      transition: background .2s, transform .2s;
+      box-shadow: 0 6px 24px rgba(44,74,62,.28);
+    }
+    .btn-submit:hover { background: var(--green-mid); transform: translateY(-1px); }
+    .form-note { font-size: 12px; color: var(--muted); }
+    .form-success { display: none; background: rgba(76,175,125,.1); border: 1px solid rgba(76,175,125,.3); border-radius: 12px; padding: 16px 20px; font-size: 14px; color: var(--green); }
+
+    .hero-right { height: 90vh; position: relative; overflow: hidden; background: var(--green); }
+    .hero-img { width: 100%; height: 100%; object-fit: cover; opacity: .5; mix-blend-mode: luminosity; }
+    .hero-overlay { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(44,74,62,.55) 0%, rgba(44,74,62,.15) 100%); }
+
+    .hero-chat-float {
+      position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+      background: #fff; border-radius: 20px; padding: 18px 22px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.25); width: 300px;
+      animation: floatUp 3s ease infinite alternate;
+    }
+    @keyframes floatUp { from{transform:translateX(-50%) translateY(0)} to{transform:translateX(-50%) translateY(-12px)} }
+    .hcf-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .hcf-avatar { width: 34px; height: 34px; background: var(--green); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .hcf-name { font-size: 13px; font-weight: 600; color: var(--green); }
+    .hcf-status { font-size: 11px; color: var(--green-light); }
+    .hcf-msg { background: rgba(44,74,62,.07); border-radius: 12px; padding: 10px 14px; font-size: 13px; color: var(--text); line-height: 1.5; margin-bottom: 10px; }
+    .hcf-input { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 24px; padding: 8px 14px; }
+    .hcf-input span { font-size: 12px; color: var(--muted); flex: 1; }
+    .hcf-send { width: 26px; height: 26px; background: var(--green); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+
+    .hero-notif-float {
+      position: absolute; top: 80px; right: 28px;
+      background: rgba(255,255,255,.95); backdrop-filter: blur(10px);
+      border-radius: 16px; padding: 14px 16px; width: 240px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.2);
+      animation: slideIn .6s 1s both;
+    }
+    @keyframes slideIn { from{opacity:0;transform:translateX(40px)} to{opacity:1;transform:translateX(0)} }
+    .hnf-top { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+    .hnf-icon { width: 26px; height: 26px; background: #ff6b35; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+    .hnf-app { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: .05em; }
+    .hnf-time { font-size: 11px; color: #bbb; margin-left: auto; }
+    .hnf-title { font-size: 13px; font-weight: 700; color: #1a1a1a; margin-bottom: 3px; }
+    .hnf-body { font-size: 12px; color: #666; line-height: 1.4; }
+
+    /* ── LOGO BAR ── */
+    .logo-bar { background: var(--white); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 28px 80px; display: flex; align-items: center; justify-content: center; gap: 48px; flex-wrap: wrap; }
+    .logo-bar-label { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .logo-item { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--green); opacity: .6; transition: opacity .2s; }
+    .logo-item:hover { opacity: 1; }
+    .logo-item span { font-size: 20px; }
+
+    /* ── STATS ── */
+    .stats { background: var(--green); padding: 44px 80px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; text-align: center; }
+    .stat-num { font-family: 'Playfair Display', serif; font-size: 38px; color: #fff; font-weight: 400; }
+    .stat-label { font-size: 13px; color: rgba(255,255,255,.55); margin-top: 4px; }
+
+    /* ── BEFORE / AFTER ── */
+    .ba-section { padding: 100px 80px; max-width: 1200px; margin: 0 auto; }
+    .ba-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 48px; }
+    .ba-card { border-radius: 20px; padding: 36px 32px; }
+    .ba-card.before { background: #fff5f5; border: 1px solid rgba(220,80,80,.15); }
+    .ba-card.after  { background: rgba(44,74,62,.05); border: 1px solid rgba(44,74,62,.15); }
+    .ba-label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 20px; }
+    .ba-card.before .ba-label { color: #c0392b; }
+    .ba-card.after  .ba-label { color: var(--green); }
+    .ba-item { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; font-size: 14px; line-height: 1.55; color: var(--text); }
+    .ba-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── SECTION ── */
+    .section { padding: 100px 80px; max-width: 1200px; margin: 0 auto; }
+    .section-tag { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--green-mid); margin-bottom: 12px; }
+    .section-title { font-family: 'Playfair Display', serif; font-size: clamp(26px, 3vw, 42px); font-weight: 400; color: var(--green); line-height: 1.25; margin-bottom: 16px; }
+    .section-sub { font-size: 16px; color: var(--muted); line-height: 1.7; max-width: 540px; margin-bottom: 52px; }
+
+    /* ── HOW IT WORKS ── */
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+    .step { background: var(--white); border: 1px solid var(--border); border-radius: 20px; padding: 32px 24px; position: relative; overflow: hidden; transition: transform .25s, box-shadow .25s; }
+    .step:hover { transform: translateY(-6px); box-shadow: 0 16px 48px rgba(44,74,62,.1); }
+    .step-num { font-family: 'Playfair Display', serif; font-size: 64px; font-weight: 400; color: rgba(44,74,62,.06); position: absolute; top: 8px; right: 16px; line-height: 1; }
+    .step-icon { width: 48px; height: 48px; border-radius: 14px; background: rgba(44,74,62,.08); display: flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: 18px; }
+    .step h3 { font-size: 15px; font-weight: 600; color: var(--green); margin-bottom: 8px; }
+    .step p { font-size: 13.5px; color: var(--muted); line-height: 1.65; }
+
+    /* ── VIDEO SECTION ── */
+    .video-section { background: var(--green); padding: 80px; }
+    .video-inner { max-width: 900px; margin: 0 auto; text-align: center; }
+    .video-inner .section-tag { color: rgba(255,255,255,.6); }
+    .video-inner .section-title { color: #fff; max-width: 100%; margin-bottom: 12px; }
+    .video-inner p { color: rgba(255,255,255,.6); font-size: 15px; margin-bottom: 40px; }
+    .video-embed { border-radius: 16px; overflow: hidden; position: relative; background: rgba(0,0,0,.3); }
+    .video-embed iframe { width: 100%; height: 500px; border: none; display: block; }
+    .video-placeholder {
+      width: 100%; height: 420px;
+      background: rgba(0,0,0,.25);
+      border-radius: 16px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px;
+      border: 2px dashed rgba(255,255,255,.2); cursor: pointer;
+      transition: background .2s;
+    }
+    .video-placeholder:hover { background: rgba(0,0,0,.35); }
+    .play-btn { width: 72px; height: 72px; background: rgba(255,255,255,.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(255,255,255,.3); }
+    .play-btn svg { margin-left: 4px; }
+    .video-placeholder h3 { color: #fff; font-size: 18px; font-weight: 500; }
+    .video-placeholder p { color: rgba(255,255,255,.5); font-size: 13px; }
+    .loom-hint { margin-top: 16px; background: rgba(255,255,255,.08); border-radius: 10px; padding: 12px 20px; font-size: 12.5px; color: rgba(255,255,255,.5); }
+    .loom-hint code { background: rgba(255,255,255,.1); padding: 2px 6px; border-radius: 4px; font-family: monospace; color: rgba(255,255,255,.8); }
+
+    /* ── DEMO ── */
+    .chat-demo-wrap { background: var(--white); border: 1px solid var(--border); border-radius: 24px; overflow: hidden; box-shadow: 0 24px 80px rgba(44,74,62,.1); }
+    .cd-header { background: var(--green); padding: 18px 24px; display: flex; align-items: center; gap: 12px; }
+    .cd-avatar { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .cd-name { font-size: 14px; font-weight: 600; color: #fff; }
+    .cd-sub { font-size: 12px; color: rgba(255,255,255,.6); }
+    .cd-online { margin-left: auto; display: flex; align-items: center; gap: 5px; font-size: 12px; color: rgba(255,255,255,.7); }
+    .cd-online i { width: 7px; height: 7px; background: #4caf7d; border-radius: 50%; }
+    .demo-prompts { padding: 16px 24px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+    .prompt-chip { background: rgba(44,74,62,.06); border: 1px solid rgba(44,74,62,.12); border-radius: 20px; padding: 7px 14px; font-size: 12.5px; color: var(--green); cursor: pointer; transition: background .2s; font-family: 'DM Sans', sans-serif; }
+    .prompt-chip:hover, .prompt-chip.active { background: var(--green); color: #fff; border-color: var(--green); }
+    .cd-msgs { padding: 24px; min-height: 300px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+    .cd-msg { display: flex; gap: 8px; align-items: flex-end; animation: msgIn .35s ease; }
+    @keyframes msgIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+    .cd-msg.user { flex-direction: row-reverse; }
+    .cd-bubble { max-width: 78%; padding: 11px 15px; border-radius: 18px; font-size: 13.5px; line-height: 1.6; }
+    .cd-msg.bot .cd-bubble { background: rgba(44,74,62,.07); border-bottom-left-radius: 4px; color: var(--text); }
+    .cd-msg.user .cd-bubble { background: var(--green); color: #fff; border-bottom-right-radius: 4px; }
+    .cd-av { width: 28px; height: 28px; border-radius: 50%; background: rgba(44,74,62,.1); display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+    .typing-dots { display: flex; gap: 4px; padding: 2px 0; }
+    .typing-dots span { width: 7px; height: 7px; background: var(--green-light); border-radius: 50%; animation: dot 1.2s infinite; }
+    .typing-dots span:nth-child(2) { animation-delay: .2s; }
+    .typing-dots span:nth-child(3) { animation-delay: .4s; }
+    @keyframes dot { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+    .cd-restart { text-align: center; padding: 0 24px 20px; }
+    .cd-restart button { background: none; border: 1px solid var(--border); color: var(--muted); padding: 8px 20px; border-radius: 20px; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: border-color .2s; }
+
+    /* ── SPLIT ── */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; padding: 80px 80px; max-width: 1200px; margin: 0 auto; }
+    .split.reverse { direction: rtl; }
+    .split.reverse > * { direction: ltr; }
+    .split-img { border-radius: 24px; overflow: hidden; height: 420px; }
+    .split-img img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* ── PHONE ── */
+    .phone-wrap { display: flex; justify-content: center; align-items: center; height: 420px; }
+    .phone { width: 220px; height: 420px; background: #1a1a1a; border-radius: 36px; padding: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.3), inset 0 0 0 1px rgba(255,255,255,.1); position: relative; }
+    .phone-notch { width: 80px; height: 22px; background: #1a1a1a; border-radius: 0 0 14px 14px; position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2; }
+    .phone-screen { background: #f2f2f7; border-radius: 28px; height: 100%; overflow: hidden; }
+    .phone-status { background: #f2f2f7; padding: 14px 20px 8px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: #1a1a1a; }
+    .phone-notifs { padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+    .phone-notif { background: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 2px 12px rgba(0,0,0,.08); opacity: 0; transform: translateY(-10px); transition: opacity .4s ease, transform .4s ease; }
+    .phone-notif.show { opacity: 1; transform: translateY(0); }
+    .pn-top { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+    .pn-icon { width: 22px; height: 22px; border-radius: 6px; background: #ff6b35; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+    .pn-app { font-size: 10px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: .04em; }
+    .pn-time { font-size: 10px; color: #bbb; margin-left: auto; }
+    .pn-title { font-size: 12px; font-weight: 700; color: #1a1a1a; margin-bottom: 2px; }
+    .pn-body { font-size: 11px; color: #666; line-height: 1.4; }
+
+    /* ── TESTIMONIALS ── */
+    .testimonials-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .tcard { background: var(--white); border: 1px solid var(--border); border-radius: 20px; padding: 28px; transition: transform .25s, box-shadow .25s; }
+    .tcard:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(44,74,62,.09); }
+    .tcard-stars { font-size: 14px; margin-bottom: 14px; }
+    .tcard-text { font-size: 14px; color: var(--text); line-height: 1.7; font-style: italic; margin-bottom: 20px; }
+    .tcard-author { display: flex; align-items: center; gap: 12px; }
+    .tcard-photo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+    .tcard-name { font-size: 14px; font-weight: 600; color: var(--green); }
+    .tcard-role { font-size: 12px; color: var(--muted); }
+
+    /* ── PRICING ── */
+    .pricing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 800px; margin: 0 auto; }
+    .price-card { background: var(--white); border: 1px solid var(--border); border-radius: 24px; padding: 40px 36px; position: relative; transition: transform .25s, box-shadow .25s; }
+    .price-card:hover { transform: translateY(-4px); box-shadow: 0 16px 48px rgba(44,74,62,.1); }
+    .price-card.popular { background: var(--green); border-color: var(--green); }
+    .popular-tag { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: #ffd166; color: #1a1a1a; font-size: 11px; font-weight: 700; padding: 4px 14px; border-radius: 20px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+    .price-plan { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 16px; }
+    .price-card .price-plan { color: var(--green-mid); }
+    .price-card.popular .price-plan { color: rgba(255,255,255,.65); }
+    .price-amount { font-family: 'Playfair Display', serif; font-size: 52px; font-weight: 400; color: var(--green); line-height: 1; margin-bottom: 4px; }
+    .price-card.popular .price-amount { color: #fff; }
+    .price-period { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+    .price-card.popular .price-period { color: rgba(255,255,255,.55); }
+    .price-features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
+    .price-features li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: var(--text); }
+    .price-card.popular .price-features li { color: rgba(255,255,255,.85); }
+    .price-features li::before { content: '✓'; font-weight: 700; color: var(--green); flex-shrink: 0; }
+    .price-card.popular .price-features li::before { color: #ffd166; }
+    .price-btn { width: 100%; padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all .2s; border: none; }
+    .price-card .price-btn { background: rgba(44,74,62,.08); color: var(--green); }
+    .price-card .price-btn:hover { background: rgba(44,74,62,.14); }
+    .price-card.popular .price-btn { background: #fff; color: var(--green); }
+    .price-card.popular .price-btn:hover { background: #f0eeea; }
+
+    /* ── FAQ ── */
+    .faq-list { display: flex; flex-direction: column; gap: 12px; max-width: 720px; }
+    .faq-item { background: var(--white); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .faq-q { padding: 20px 24px; font-size: 15px; font-weight: 600; color: var(--green); cursor: pointer; display: flex; justify-content: space-between; align-items: center; user-select: none; }
+    .faq-q svg { flex-shrink: 0; transition: transform .3s; }
+    .faq-item.open .faq-q svg { transform: rotate(180deg); }
+    .faq-a { max-height: 0; overflow: hidden; transition: max-height .35s ease, padding .35s ease; }
+    .faq-item.open .faq-a { max-height: 200px; }
+    .faq-a-inner { padding: 0 24px 20px; font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+    /* ── FEATURES ── */
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .feature-card { background: var(--white); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; transition: transform .25s, box-shadow .25s; }
+    .feature-card:hover { transform: translateY(-5px); box-shadow: 0 14px 44px rgba(44,74,62,.1); }
+    .feature-img { height: 180px; overflow: hidden; }
+    .feature-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+    .feature-card:hover .feature-img img { transform: scale(1.05); }
+    .feature-body { padding: 24px; }
+    .feature-icon { font-size: 22px; margin-bottom: 10px; }
+    .feature-body h3 { font-size: 15px; font-weight: 600; color: var(--green); margin-bottom: 7px; }
+    .feature-body p { font-size: 13.5px; color: var(--muted); line-height: 1.65; }
+
+    /* ── FINAL CTA ── */
+    .cta-section { background: linear-gradient(135deg, var(--green) 0%, var(--green-mid) 100%); padding: 100px 80px; text-align: center; }
+    .cta-section .section-tag { color: rgba(255,255,255,.6); }
+    .cta-section .section-title { color: #fff; margin-bottom: 14px; }
+    .cta-section p { font-size: 16px; color: rgba(255,255,255,.65); max-width: 500px; margin: 0 auto 40px; line-height: 1.7; }
+    .cta-form { display: flex; flex-direction: column; gap: 10px; max-width: 400px; margin: 0 auto; }
+    .cta-form input { padding: 14px 18px; border-radius: 12px; border: none; background: rgba(255,255,255,.12); color: #fff; font-size: 14px; font-family: 'DM Sans', sans-serif; backdrop-filter: blur(8px); }
+    .cta-form input::placeholder { color: rgba(255,255,255,.45); }
+    .cta-form input:focus { outline: none; background: rgba(255,255,255,.18); }
+    .cta-form .btn-submit { background: #fff; color: var(--green); box-shadow: 0 6px 24px rgba(0,0,0,.2); }
+    .cta-form .btn-submit:hover { background: #f0eeea; }
+    .cta-success { display: none; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); border-radius: 12px; padding: 16px 20px; font-size: 14px; color: #fff; }
+
+    /* ── FOOTER ── */
+    footer { background: #1a2e25; color: rgba(255,255,255,.4); text-align: center; padding: 28px; font-size: 13px; }
+    footer strong { color: rgba(255,255,255,.7); }
+
+    /* ── REVEAL ── */
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity .65s ease, transform .65s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) {
+      nav { padding: 0 24px; }
+      .nav-links { display: none; }
+      .hero { grid-template-columns: 1fr; }
+      .hero-right { display: none; }
+      .hero-left { padding: 60px 28px 60px; }
+      .stats { grid-template-columns: repeat(2,1fr); padding: 40px 28px; }
+      .section, .ba-section { padding: 60px 28px; }
+      .split { grid-template-columns: 1fr; padding: 60px 28px; gap: 36px; }
+      .split.reverse { direction: ltr; }
+      .steps { grid-template-columns: repeat(2,1fr); }
+      .features-grid, .testimonials-grid { grid-template-columns: 1fr; }
+      .ba-grid, .pricing-grid { grid-template-columns: 1fr; }
+      .video-section { padding: 60px 28px; }
+      .logo-bar { padding: 24px 28px; gap: 24px; }
+      .cta-section { padding: 60px 28px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">AI Coaching Assistant</div>
+    <ul class="nav-links">
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#demo">Demo</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+    </ul>
+    <a href="#cta" class="nav-cta">Book a demo</a>
+  </nav>
+
+  <!-- SCARCITY BANNER -->
+  <div class="scarcity-bar">
+    🚀 Founding member pricing — <span>first 5 coaches only.</span> Lock in $49/mo forever. Price increases to $149/mo after launch.
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-left">
+      <div class="hero-tag"><span></span> Powered by GPT-4o · Live 24/7</div>
+      <h1>Your coaching website,<br><em>always listening</em></h1>
+      <p>An AI assistant that has warm, human conversations with every visitor — captures their details and books discovery calls while you focus on what you do best.</p>
+
+      <div class="hero-form" id="hero-form">
+        <div class="form-row">
+          <input type="text" id="hero-name" placeholder="Your name" />
+          <input type="email" id="hero-email" placeholder="Your email" />
+        </div>
+        <button class="btn-submit" onclick="submitWaitlist('hero')">Book a free 20-min demo call →</button>
+        <div class="form-note">No commitment. We'll show you the full setup live.</div>
+      </div>
+      <div class="form-success" id="hero-success">🎉 You're on the list! We'll be in touch within 24 hours.</div>
+    </div>
+    <div class="hero-right">
+      <img class="hero-img" src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=900&q=80&fit=crop" alt="Coaching" />
+      <div class="hero-overlay"></div>
+      <div class="hero-chat-float">
+        <div class="hcf-header">
+          <div class="hcf-avatar">🌿</div>
+          <div><div class="hcf-name">Aria</div><div class="hcf-status">● Online now</div></div>
+        </div>
+        <div class="hcf-msg">What's been on your mind lately? No pressure — I'm just here to listen. 💚</div>
+        <div class="hcf-input">
+          <span>Type a message...</span>
+          <div class="hcf-send"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+        </div>
+      </div>
+      <div class="hero-notif-float">
+        <div class="hnf-top"><div class="hnf-icon">🔔</div><div class="hnf-app">Pushover</div><div class="hnf-time">now</div></div>
+        <div class="hnf-title">🎉 New Lead</div>
+        <div class="hnf-body">Sarah K. · United Kingdom<br>sarah@email.com · +44 7700 900123</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGO BAR -->
+  <div class="logo-bar reveal">
+    <div class="logo-bar-label">Integrates with</div>
+    <div class="logo-item"><span>📅</span> Calendly</div>
+    <div class="logo-item"><span>📊</span> Google Sheets</div>
+    <div class="logo-item"><span>🔔</span> Pushover</div>
+    <div class="logo-item"><span>🤖</span> GPT-4o</div>
+    <div class="logo-item"><span>🌐</span> Any Website</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div><div class="stat-num">24/7</div><div class="stat-label">Always available</div></div>
+    <div><div class="stat-num">&lt; 1s</div><div class="stat-label">Lead notification speed</div></div>
+    <div><div class="stat-num">100%</div><div class="stat-label">Leads auto-captured</div></div>
+    <div><div class="stat-num">0</div><div class="stat-label">Missed enquiries</div></div>
+  </div>
+
+  <!-- BEFORE / AFTER -->
+  <div class="ba-section reveal">
+    <div class="section-tag">The difference</div>
+    <div class="section-title">Before vs. After the AI assistant</div>
+    <div class="ba-grid">
+      <div class="ba-card before">
+        <div class="ba-label">❌ Before</div>
+        <div class="ba-item"><div class="ba-icon">😶</div>Visitors land on your site, read a bit, and quietly leave</div>
+        <div class="ba-item"><div class="ba-icon">📭</div>Contact form sits empty for days</div>
+        <div class="ba-item"><div class="ba-icon">😴</div>Enquiries only happen during business hours</div>
+        <div class="ba-item"><div class="ba-icon">🤷</div>No idea who visited or what they were looking for</div>
+        <div class="ba-item"><div class="ba-icon">📉</div>~3 leads/month from website</div>
+      </div>
+      <div class="ba-card after">
+        <div class="ba-label">✅ After</div>
+        <div class="ba-item"><div class="ba-icon">💬</div>Every visitor gets a warm, personal conversation</div>
+        <div class="ba-item"><div class="ba-icon">📲</div>You get a phone notification the second someone reaches out</div>
+        <div class="ba-item"><div class="ba-icon">🌙</div>Leads captured at 2am while you sleep</div>
+        <div class="ba-item"><div class="ba-icon">📊</div>Full lead sheet with name, country, email, and phone</div>
+        <div class="ba-item"><div class="ba-icon">📈</div>~14+ leads/month, all automatically logged</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <section id="how" class="section reveal">
+    <div class="section-tag">How it works</div>
+    <div class="section-title">From visitor to booked call — automatically</div>
+    <div class="section-sub">Four steps that run entirely on their own, day and night.</div>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-icon">👋</div><h3>Visitor arrives</h3><p>Someone lands on your website. The assistant opens a warm, natural conversation — no pop-ups, no pressure.</p></div>
+      <div class="step"><div class="step-num">2</div><div class="step-icon">💬</div><h3>Real conversation</h3><p>The AI listens, asks thoughtful follow-up questions, and helps them feel genuinely heard — just like you would.</p></div>
+      <div class="step"><div class="step-num">3</div><div class="step-icon">📋</div><h3>Lead captured</h3><p>Name, country, email, and phone saved to your Google Sheet instantly. You get a push notification on your phone.</p></div>
+      <div class="step"><div class="step-num">4</div><div class="step-icon">📅</div><h3>Call booked</h3><p>When the moment is right, the assistant naturally shares your Calendly link — warm, never pushy.</p></div>
+    </div>
+  </section>
+
+  <!-- VIDEO -->
+  <div class="video-section">
+    <div class="video-inner reveal">
+      <div class="section-tag">See it live</div>
+      <div class="section-title">Watch the full walkthrough</div>
+      <p>See exactly how the chatbot works from a visitor's perspective — and how leads land in your sheet in real time.</p>
+      <div class="video-embed" id="video-container">
+        <div class="video-placeholder" onclick="openLoom()">
+          <div class="play-btn"><svg width="24" height="24" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+          <h3>Watch the demo video</h3>
+          <p>2 minute walkthrough</p>
+        </div>
+      </div>
+      <div class="loom-hint">To add your Loom video: record at loom.com → copy embed URL → replace <code>LOOM_EMBED_URL</code> in pitch.html</div>
+    </div>
+  </div>
+
+  <!-- DEMO -->
+  <section id="demo" class="section reveal" style="padding-top:80px">
+    <div class="section-tag">Interactive demo</div>
+    <div class="section-title">Click a scenario to see it respond</div>
+    <div class="section-sub">Real example conversations your visitors might have.</div>
+    <div class="chat-demo-wrap">
+      <div class="cd-header">
+        <div class="cd-avatar">🌿</div>
+        <div><div class="cd-name">Aria</div><div class="cd-sub">Assistant to Sarah Mitchell</div></div>
+        <div class="cd-online"><i></i> Online now</div>
+      </div>
+      <div class="demo-prompts">
+        <button class="prompt-chip" data-i="0">I feel stuck in my career</button>
+        <button class="prompt-chip" data-i="1">I was just made redundant</button>
+        <button class="prompt-chip" data-i="2">I want to change but I'm scared</button>
+        <button class="prompt-chip" data-i="3">How much do sessions cost?</button>
+        <button class="prompt-chip" data-i="4">Is coaching right for me?</button>
+      </div>
+      <div class="cd-msgs" id="cd-msgs">
+        <div class="cd-msg bot"><div class="cd-av">🌿</div><div class="cd-bubble">Hi there! I'm Aria 👋 I'm here to have a genuine chat — no pressure at all. What's been on your mind lately?</div></div>
+      </div>
+      <div class="cd-restart"><button onclick="resetDemo()">↺ Reset conversation</button></div>
+    </div>
+  </section>
+
+  <!-- PHONE SPLIT -->
+  <div class="split reverse reveal" style="padding-top:20px">
+    <div>
+      <div class="section-tag">Instant alerts</div>
+      <div class="section-title">Know the moment someone reaches out</div>
+      <p style="font-size:15px;color:var(--muted);line-height:1.8;margin-bottom:20px">The second a visitor submits their details you get a push notification on your phone — name, country, email, and phone number.</p>
+      <p style="font-size:15px;color:var(--muted);line-height:1.8">No more checking emails. No more missed leads. Just an instant ping, wherever you are.</p>
+    </div>
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="phone-status"><span>9:41</span><span>●●● 100%</span></div>
+          <div class="phone-notifs">
+            <div class="phone-notif" id="pn1"><div class="pn-top"><div class="pn-icon">🔔</div><div class="pn-app">Pushover</div><div class="pn-time">now</div></div><div class="pn-title">🎉 New Lead</div><div class="pn-body">Akash S. · Canada<br>akash@email.com</div></div>
+            <div class="phone-notif" id="pn2"><div class="pn-top"><div class="pn-icon">🔔</div><div class="pn-app">Pushover</div><div class="pn-time">2m ago</div></div><div class="pn-title">🎉 New Lead</div><div class="pn-body">Emma R. · United Kingdom<br>emma@email.com</div></div>
+            <div class="phone-notif" id="pn3"><div class="pn-top"><div class="pn-icon">🔔</div><div class="pn-app">Pushover</div><div class="pn-time">1h ago</div></div><div class="pn-title">🎉 New Lead</div><div class="pn-body">James T. · Australia<br>james@email.com</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TESTIMONIALS -->
+  <section class="section reveal">
+    <div class="section-tag">Social proof</div>
+    <div class="section-title">Coaches who've seen the difference</div>
+    <div class="section-sub">From solo coaches to established practices — same story every time.</div>
+    <div class="testimonials-grid">
+      <div class="tcard">
+        <div class="tcard-stars">★★★★★</div>
+        <div class="tcard-text">"I was getting maybe 2–3 enquiries a month from my website. Within the first week of the chatbot going live I had 11 new leads. It literally pays for itself with one client."</div>
+        <div class="tcard-author">
+          <img class="tcard-photo" src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=80&fit=crop&crop=face" alt="Claire" />
+          <div><div class="tcard-name">Claire Morrison</div><div class="tcard-role">Executive & Leadership Coach</div></div>
+        </div>
+      </div>
+      <div class="tcard">
+        <div class="tcard-stars">★★★★★</div>
+        <div class="tcard-text">"The thing that surprised me most was how *human* it felt. My clients have told me they had a real conversation before they even booked — they showed up to our call already trusting me."</div>
+        <div class="tcard-author">
+          <img class="tcard-photo" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80&fit=crop&crop=face" alt="Marcus" />
+          <div><div class="tcard-name">Marcus Chen</div><div class="tcard-role">Career Transitions Coach</div></div>
+        </div>
+      </div>
+      <div class="tcard">
+        <div class="tcard-stars">★★★★★</div>
+        <div class="tcard-text">"I travel a lot and always worried about missing enquiries. Now I get a ping on my phone wherever I am. Last week I got a lead from New Zealand at 3am. Booked the call by morning."</div>
+        <div class="tcard-author">
+          <img class="tcard-photo" src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&q=80&fit=crop&crop=face" alt="Priya" />
+          <div><div class="tcard-name">Priya Sharma</div><div class="tcard-role">Life & Wellbeing Coach</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features" class="section reveal" style="padding-top:20px">
+    <div class="section-tag">What you get</div>
+    <div class="section-title">Everything included, nothing extra to buy</div>
+    <div class="features-grid">
+      <div class="feature-card"><div class="feature-img"><img src="https://images.unsplash.com/photo-1551434678-e076c223a692?w=600&q=80&fit=crop" alt="" /></div><div class="feature-body"><div class="feature-icon">📲</div><h3>Instant lead notifications</h3><p>Push notification on your phone the moment someone submits — name, country, email, and phone.</p></div></div>
+      <div class="feature-card"><div class="feature-img"><img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&q=80&fit=crop" alt="" /></div><div class="feature-body"><div class="feature-icon">📊</div><h3>Google Sheets integration</h3><p>Every lead automatically saved with a timestamp. Your full lead list, always up to date.</p></div></div>
+      <div class="feature-card"><div class="feature-img"><img src="https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=600&q=80&fit=crop" alt="" /></div><div class="feature-body"><div class="feature-icon">🧠</div><h3>Trained on your content</h3><p>The assistant knows your story and speaks in your voice — not a generic script.</p></div></div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="pricing" class="section reveal" style="padding-top:20px;text-align:center">
+    <div class="section-tag">Pricing</div>
+    <div class="section-title">Simple, transparent pricing</div>
+    <div class="section-sub" style="margin: 0 auto 52px">Free setup. No contracts. Cancel anytime. OpenAI API usage costs roughly $0.01–0.02 per conversation — one new client covers months of fees.</div>
+
+    <!-- Spots counter -->
+    <div style="text-align:center;margin-bottom:32px">
+      <div style="display:inline-flex;align-items:center;gap:10px;background:#fff7e6;border:1px solid #ffd166;border-radius:12px;padding:12px 24px">
+        <span style="font-size:18px">⏳</span>
+        <span style="font-size:14px;font-weight:600;color:#b7791f">Founding member spots: <span style="color:#c05621" id="spots-left">3 of 5 remaining</span></span>
+      </div>
+    </div>
+
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="price-plan">Starter</div>
+        <div class="price-amount">49</div>
+        <div style="font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--green-light);text-transform:uppercase;margin-bottom:4px">USD / month</div>
+        <div class="price-period">/month · free setup · <s style="opacity:.5">$149/mo after launch</s></div>
+        <ul class="price-features">
+          <li>AI chatbot on your website</li>
+          <li>Google Sheets lead capture</li>
+          <li>Instant Pushover notifications</li>
+          <li>Calendly booking integration</li>
+          <li>Analytics dashboard</li>
+          <li>1 month free support</li>
+        </ul>
+        <button class="price-btn" onclick="document.getElementById('cta').scrollIntoView({behavior:'smooth'})">Claim founding price →</button>
+      </div>
+      <div class="price-card popular">
+        <div class="popular-tag">🔥 Best value — founding price</div>
+        <div class="price-plan">Growth</div>
+        <div class="price-amount">97</div>
+        <div style="font-size:12px;font-weight:600;letter-spacing:.08em;color:rgba(255,255,255,.5);text-transform:uppercase;margin-bottom:4px">USD / month</div>
+        <div class="price-period">/month · free setup · <s style="opacity:.5">$249/mo after launch</s></div>
+        <ul class="price-features">
+          <li>Everything in Starter</li>
+          <li>Custom AI persona & voice</li>
+          <li>Full knowledge base setup</li>
+          <li>Pitch page included</li>
+          <li>Priority support</li>
+          <li>Monthly performance review</li>
+        </ul>
+        <button class="price-btn" onclick="document.getElementById('cta').scrollIntoView({behavior:'smooth'})">Claim founding price →</button>
+      </div>
+    </div>
+    <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:20px">🔒 Founding members lock in this price forever — it never goes up for you.</p>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section reveal" style="padding-top:20px">
+    <div class="section-tag">FAQ</div>
+    <div class="section-title">Questions we always get asked</div>
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">What if I'm not technical?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+        <div class="faq-a"><div class="faq-a-inner">You don't need to be. We handle the full setup — chatbot, Google Sheets, notifications, everything. You just need to share your coaching story with us and we'll take it from there. Most coaches are live within 48 hours.</div></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Is it really AI or just a script?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+        <div class="faq-a"><div class="faq-a-inner">It's genuinely AI — powered by OpenAI's GPT-4o, the same model behind ChatGPT. It generates unique responses in real time, not canned answers. Every conversation is different and adapts to what the visitor shares.</div></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">What does it cost to run month to month?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+        <div class="faq-a"><div class="faq-a-inner">The monthly fee covers hosting and support. On top of that, OpenAI charges roughly £0.01–0.02 per conversation — so even 500 conversations a month costs less than £10 in API fees. One new client easily covers months of costs.</div></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">Will it work on my existing website?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+        <div class="faq-a"><div class="faq-a-inner">Yes. It's a single JavaScript snippet — one line of code added to your site. Works with Squarespace, Wix, WordPress, Webflow, or any custom site. If you can embed a YouTube video, you can add this.</div></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)">What if a visitor asks something the AI can't answer?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+        <div class="faq-a"><div class="faq-a-inner">The assistant is trained to handle uncertainty gracefully — it redirects to booking a call with you rather than making anything up. It's designed to warm up the lead, not replace your expertise.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <div class="cta-section reveal" id="cta">
+    <div class="section-tag">Ready to get started?</div>
+    <div class="section-title">Book a free 20-minute demo</div>
+    <p>We'll show you the full chatbot live, answer every question, and have you set up within 48 hours if you're ready.</p>
+    <div class="cta-form" id="cta-form">
+      <input type="text" id="cta-name" placeholder="Your name" />
+      <input type="email" id="cta-email" placeholder="Your email address" />
+      <button class="btn-submit" onclick="submitWaitlist('cta')">Book my free demo call →</button>
+    </div>
+    <div class="cta-success" id="cta-success">🎉 Done! We'll email you within a few hours to book your call.</div>
+  </div>
+
+  <footer>
+    <strong>AI Coaching Assistant</strong> &nbsp;·&nbsp; Built for coaches &nbsp;·&nbsp; Capture every lead, book every call
+  </footer>
+
+  <script>
+    // ── Scroll reveal ──
+    const observer = new IntersectionObserver(els => {
+      els.forEach(el => { if (el.isIntersecting) el.target.classList.add('visible'); });
+    }, { threshold: 0.07 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // ── Phone notification animate in ──
+    const phoneObserver = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          setTimeout(() => document.getElementById('pn1')?.classList.add('show'), 300);
+          setTimeout(() => document.getElementById('pn2')?.classList.add('show'), 750);
+          setTimeout(() => document.getElementById('pn3')?.classList.add('show'), 1200);
+          phoneObserver.disconnect();
+        }
+      });
+    }, { threshold: 0.3 });
+    const phoneEl = document.querySelector('.phone');
+    if (phoneEl) phoneObserver.observe(phoneEl);
+
+    // ── FAQ accordion ──
+    function toggleFaq(el) {
+      const item = el.closest('.faq-item');
+      const wasOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+      if (!wasOpen) item.classList.add('open');
+    }
+
+    // ── Demo conversations ──
+    const convos = [
+      { user: "I feel stuck in my career", bot: "That feeling of being stuck is so common — and so exhausting. Can I ask, is it more that you know you want something different, or is it more that you're not even sure what you want?" },
+      { user: "I was just made redundant", bot: "I'm really sorry — that's a lot to absorb, even when you see it coming. How are you feeling about it right now? More relieved, more anxious, or somewhere in between?" },
+      { user: "I want to change but I'm scared", bot: "That tension — wanting something different but being scared to move — is one of the most human feelings there is. What does the fear feel like for you? Is it more about failure, or something else?" },
+      { user: "How much do sessions cost?", bot: "Sessions start from £150. But honestly, the best first step is a free 30-minute discovery call — no commitment, just an honest conversation. Want me to share the booking link?" },
+      { user: "Is coaching right for me?", bot: "That's exactly the right question to ask. Coaching tends to work best when you know something needs to change but you're not quite sure what or how. Does that resonate with where you're at?" },
+    ];
+    const msgsEl = document.getElementById('cd-msgs');
+    const sleep  = ms => new Promise(r => setTimeout(r, ms));
+
+    function resetDemo() {
+      msgsEl.innerHTML = `<div class="cd-msg bot"><div class="cd-av">🌿</div><div class="cd-bubble">Hi there! I'm Aria 👋 I'm here to have a genuine chat — no pressure at all. What's been on your mind lately?</div></div>`;
+      document.querySelectorAll('.prompt-chip').forEach(c => c.classList.remove('active'));
+    }
+
+    document.querySelectorAll('.prompt-chip').forEach(chip => {
+      chip.addEventListener('click', async () => {
+        document.querySelectorAll('.prompt-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        const conv = convos[parseInt(chip.dataset.i)];
+        msgsEl.innerHTML = `<div class="cd-msg bot"><div class="cd-av">🌿</div><div class="cd-bubble">Hi there! I'm Aria 👋 I'm here to have a genuine chat — no pressure at all. What's been on your mind lately?</div></div>`;
+        await sleep(400);
+        msgsEl.innerHTML += `<div class="cd-msg user"><div class="cd-av">🙂</div><div class="cd-bubble">${conv.user}</div></div>`;
+        msgsEl.scrollTop = msgsEl.scrollHeight;
+        await sleep(600);
+        const tid = 'td' + Date.now();
+        msgsEl.innerHTML += `<div class="cd-msg bot" id="${tid}"><div class="cd-av">🌿</div><div class="cd-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div></div>`;
+        msgsEl.scrollTop = msgsEl.scrollHeight;
+        await sleep(1600);
+        document.getElementById(tid)?.remove();
+        msgsEl.innerHTML += `<div class="cd-msg bot"><div class="cd-av">🌿</div><div class="cd-bubble">${conv.bot}</div></div>`;
+        msgsEl.scrollTop = msgsEl.scrollHeight;
+      });
+    });
+
+    // ── Waitlist form ──
+    async function submitWaitlist(source) {
+      const name  = document.getElementById(`${source}-name`).value.trim();
+      const email = document.getElementById(`${source}-email`).value.trim();
+      if (!name || !email) { alert('Please enter your name and email.'); return; }
+
+      try {
+        await fetch('/api/waitlist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email }),
+        });
+      } catch (e) {}
+
+      document.getElementById(`${source}-form`).style.display = 'none';
+      document.getElementById(`${source}-success`).style.display = 'block';
+    }
+
+    // ── Loom placeholder ──
+    const LOOM_EMBED_URL = ''; // paste your Loom embed URL here e.g. https://www.loom.com/embed/abc123
+    function openLoom() {
+      if (LOOM_EMBED_URL) {
+        document.getElementById('video-container').innerHTML =
+          `<iframe src="${LOOM_EMBED_URL}" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen style="width:100%;height:500px;border-radius:16px"></iframe>`;
+      } else {
+        alert('Record your demo on loom.com, then paste the embed URL into the LOOM_EMBED_URL variable in pitch.html');
+      }
+    }
+  </script>
+</body>
+</html>

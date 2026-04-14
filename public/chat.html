@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat with Aria</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #2c4a3e;
+      --accent:  #7c9885;
+      --light:   #f5f9f7;
+      --cream:   #faf8f5;
+      --border:  rgba(44,74,62,.12);
+      --text:    #1a2e25;
+      --muted:   #8a9e94;
+    }
+
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    #chat-header {
+      background: var(--primary);
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    #coach-avatar {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.15);
+      border: 2px solid rgba(255,255,255,.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    #coach-info { flex: 1; }
+    #coach-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 17px;
+      color: #fff;
+      font-weight: 500;
+    }
+    #coach-status {
+      font-size: 12px;
+      color: rgba(255,255,255,.65);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    #coach-status .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #7ddc82;
+    }
+    #header-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.25);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 20px;
+      text-decoration: none;
+      font-family: 'DM Sans', sans-serif;
+      transition: background .18s;
+      flex-shrink: 0;
+    }
+    #header-cta:hover { background: rgba(255,255,255,.25); }
+
+    /* ── Messages ── */
+    #chat-msgs {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    #chat-msgs::-webkit-scrollbar { width: 0; }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      padding: 3px 0;
+      animation: fadeIn .22s ease;
+    }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:none} }
+    .msg-row.bot  { align-items: flex-start; }
+    .msg-row.user { align-items: flex-end; }
+
+    .msg-sender {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 4px;
+      padding: 0 4px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .msg-bubble {
+      max-width: 80%;
+      padding: 4px 2px;
+      font-size: 14.5px;
+      line-height: 1.65;
+      word-break: break-word;
+    }
+    .msg-row.bot .msg-bubble { color: var(--text); }
+    .msg-row.user .msg-bubble { color: var(--primary); font-weight: 500; }
+    .msg-time {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 4px;
+      padding: 0 4px;
+    }
+
+    /* Meeting link card */
+    .meeting-card {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--light);
+      border: 1.5px solid var(--accent);
+      border-radius: 12px;
+      padding: 11px 16px;
+      text-decoration: none;
+      color: var(--primary);
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: 'DM Sans', sans-serif;
+      transition: background .15s, transform .12s;
+    }
+    .meeting-card:hover { background: #e8f0ec; transform: translateY(-1px); }
+    .meeting-card svg { flex-shrink: 0; }
+
+    /* Typing indicator */
+    #typing {
+      display: none;
+      padding: 3px 0;
+      align-items: flex-start;
+    }
+    #typing.show { display: flex; }
+    #typing-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 2px;
+    }
+    .td {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent);
+      animation: bounce 1.1s ease-in-out infinite;
+    }
+    .td:nth-child(2){animation-delay:.16s}
+    .td:nth-child(3){animation-delay:.32s}
+    @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+    /* ── Suggestion chips ── */
+    #chips {
+      padding: 0 16px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    #chips.hidden { display: none; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 14px;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 50px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--primary);
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      transition: background .15s, border-color .15s, transform .12s;
+      white-space: nowrap;
+    }
+    .chip:hover { background: var(--light); border-color: var(--accent); transform: translateY(-1px); }
+
+    /* ── Input bar ── */
+    #chat-bar {
+      flex-shrink: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    #bar-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    #chat-input {
+      flex: 1;
+      background: var(--cream);
+      border: 1.5px solid transparent;
+      border-radius: 16px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      resize: none;
+      outline: none;
+      min-height: 44px;
+      max-height: 120px;
+      line-height: 1.5;
+      transition: border-color .18s, background .18s;
+    }
+    #chat-input::placeholder { color: #b0c4ba; }
+    #chat-input:focus { border-color: var(--accent); background: #fff; }
+    #chat-send {
+      width: 44px; height: 44px;
+      border-radius: 14px;
+      background: var(--primary);
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background .18s, transform .15s;
+    }
+    #chat-send:hover { background: #3d6654; transform: scale(1.05); }
+    #chat-send:disabled { background: #c5d5cc; cursor: default; transform: none; }
+
+    /* ── Footer ── */
+    #chat-foot {
+      text-align: center;
+      padding: 6px 0 10px;
+      font-size: 11px;
+      color: #b0c4ba;
+      background: #fff;
+      font-family: 'DM Sans', sans-serif;
+    }
+    #chat-foot a { color: var(--accent); text-decoration: none; font-weight: 500; }
+
+    /* ── Intake form ── */
+    #intake {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+    }
+    #intake-inner {
+      width: 100%;
+      max-width: 480px;
+    }
+    #intake-inner h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      font-weight: 400;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+    #intake-inner p {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .field-note {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: 0;
+      margin-left: 6px;
+    }
+    .field input, .field select {
+      width: 100%;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      outline: none;
+      transition: border-color .18s;
+      appearance: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--accent); }
+    .field input.error { border-color: #e57373; }
+    .phone-row { display: flex; gap: 8px; }
+    .phone-row select { width: 130px; flex-shrink: 0; }
+    .phone-row input { flex: 1; }
+    .or-divider {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 4px 0 14px;
+      position: relative;
+    }
+    .or-divider::before, .or-divider::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 44%;
+      height: 1px;
+      background: var(--border);
+    }
+    .or-divider::before { left: 0; }
+    .or-divider::after  { right: 0; }
+    #intake-submit {
+      width: 100%;
+      padding: 13px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: background .18s, transform .15s;
+    }
+    #intake-submit:hover { background: #3d6654; transform: translateY(-1px); }
+    .field-error { font-size: 11.5px; color: #e57373; margin-top: 5px; display: none; }
+
+    /* ── Action choice screen ── */
+    #action-screen {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      text-align: center;
+    }
+    #action-screen h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      font-weight: 400;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    #action-screen p {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 32px;
+      line-height: 1.6;
+      max-width: 360px;
+    }
+    .action-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      max-width: 360px;
+      padding: 18px 22px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      text-align: left;
+      margin-bottom: 12px;
+      transition: border-color .18s, box-shadow .18s, transform .15s;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .action-btn:hover {
+      border-color: var(--accent);
+      box-shadow: 0 4px 20px rgba(44,74,62,.1);
+      transform: translateY(-2px);
+    }
+    .action-btn-icon {
+      width: 46px; height: 46px;
+      border-radius: 12px;
+      background: var(--light);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .action-btn-text strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 3px;
+    }
+    .action-btn-text span {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    @media(max-width: 600px) {
+      .msg-bubble { max-width: 88%; }
+      #header-cta span { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div id="chat-header">
+    <div id="coach-avatar">🌿</div>
+    <div id="coach-info">
+      <div id="coach-name">Aria</div>
+      <div id="coach-status">
+        <span class="dot"></span>
+        <span id="coach-sub">Here to help</span>
+      </div>
+    </div>
+    <a id="header-cta" href="#" target="_blank" rel="noopener noreferrer">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Book a call</span>
+    </a>
+  </div>
+
+  <!-- Intake form -->
+  <div id="intake">
+    <div id="intake-inner">
+      <h2>Before we begin…</h2>
+      <p>Just a few quick details so we can personalise your experience.</p>
+
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" id="f-name" placeholder="Jane Smith" autocomplete="name" />
+        <div class="field-error" id="err-name">Please enter your name.</div>
+      </div>
+
+      <div class="field">
+        <label>Country</label>
+        <select id="f-country">
+          <option value="">Select your country…</option>
+          <option>United Kingdom</option>
+          <option>United States</option>
+          <option>Canada</option>
+          <option>Australia</option>
+          <option>India</option>
+          <option>United Arab Emirates</option>
+          <option>Germany</option>
+          <option>France</option>
+          <option>Netherlands</option>
+          <option>Singapore</option>
+          <option>South Africa</option>
+          <option>Other</option>
+        </select>
+        <div class="field-error" id="err-country">Please select your country.</div>
+      </div>
+
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="f-email" placeholder="jane@example.com" autocomplete="email" />
+      </div>
+
+      <div class="or-divider">or</div>
+
+      <div class="field">
+        <label>Phone Number <span class="field-note">(with country code)</span></label>
+        <div class="phone-row">
+          <select id="f-dialcode">
+            <option value="+44">🇬🇧 +44 UK</option>
+            <option value="+1">🇺🇸 +1 USA</option>
+            <option value="+1">🇨🇦 +1 Canada</option>
+            <option value="+61">🇦🇺 +61 Australia</option>
+            <option value="+91">🇮🇳 +91 India</option>
+            <option value="+971">🇦🇪 +971 UAE</option>
+            <option value="+49">🇩🇪 +49 Germany</option>
+            <option value="+33">🇫🇷 +33 France</option>
+            <option value="+31">🇳🇱 +31 Netherlands</option>
+            <option value="+65">🇸🇬 +65 Singapore</option>
+            <option value="+27">🇿🇦 +27 South Africa</option>
+            <option value="+93">🇦🇫 +93 Afghanistan</option>
+            <option value="+355">🇦🇱 +355 Albania</option>
+            <option value="+213">🇩🇿 +213 Algeria</option>
+            <option value="+376">🇦🇩 +376 Andorra</option>
+            <option value="+244">🇦🇴 +244 Angola</option>
+            <option value="+54">🇦🇷 +54 Argentina</option>
+            <option value="+374">🇦🇲 +374 Armenia</option>
+            <option value="+43">🇦🇹 +43 Austria</option>
+            <option value="+994">🇦🇿 +994 Azerbaijan</option>
+            <option value="+1-242">🇧🇸 +1 Bahamas</option>
+            <option value="+973">🇧🇭 +973 Bahrain</option>
+            <option value="+880">🇧🇩 +880 Bangladesh</option>
+            <option value="+375">🇧🇾 +375 Belarus</option>
+            <option value="+32">🇧🇪 +32 Belgium</option>
+            <option value="+501">🇧🇿 +501 Belize</option>
+            <option value="+229">🇧🇯 +229 Benin</option>
+            <option value="+975">🇧🇹 +975 Bhutan</option>
+            <option value="+591">🇧🇴 +591 Bolivia</option>
+            <option value="+387">🇧🇦 +387 Bosnia &amp; Herzegovina</option>
+            <option value="+267">🇧🇼 +267 Botswana</option>
+            <option value="+55">🇧🇷 +55 Brazil</option>
+            <option value="+673">🇧🇳 +673 Brunei</option>
+            <option value="+359">🇧🇬 +359 Bulgaria</option>
+            <option value="+226">🇧🇫 +226 Burkina Faso</option>
+            <option value="+257">🇧🇮 +257 Burundi</option>
+            <option value="+238">🇨🇻 +238 Cape Verde</option>
+            <option value="+855">🇰🇭 +855 Cambodia</option>
+            <option value="+237">🇨🇲 +237 Cameroon</option>
+            <option value="+236">🇨🇫 +236 Central African Republic</option>
+            <option value="+235">🇹🇩 +235 Chad</option>
+            <option value="+56">🇨🇱 +56 Chile</option>
+            <option value="+86">🇨🇳 +86 China</option>
+            <option value="+57">🇨🇴 +57 Colombia</option>
+            <option value="+269">🇰🇲 +269 Comoros</option>
+            <option value="+243">🇨🇩 +243 Congo (DRC)</option>
+            <option value="+242">🇨🇬 +242 Congo (Republic)</option>
+            <option value="+506">🇨🇷 +506 Costa Rica</option>
+            <option value="+385">🇭🇷 +385 Croatia</option>
+            <option value="+53">🇨🇺 +53 Cuba</option>
+            <option value="+357">🇨🇾 +357 Cyprus</option>
+            <option value="+420">🇨🇿 +420 Czech Republic</option>
+            <option value="+45">🇩🇰 +45 Denmark</option>
+            <option value="+253">🇩🇯 +253 Djibouti</option>
+            <option value="+1-809">🇩🇴 +1 Dominican Republic</option>
+            <option value="+593">🇪🇨 +593 Ecuador</option>
+            <option value="+20">🇪🇬 +20 Egypt</option>
+            <option value="+503">🇸🇻 +503 El Salvador</option>
+            <option value="+240">🇬🇶 +240 Equatorial Guinea</option>
+            <option value="+291">🇪🇷 +291 Eritrea</option>
+            <option value="+372">🇪🇪 +372 Estonia</option>
+            <option value="+268">🇸🇿 +268 Eswatini</option>
+            <option value="+251">🇪🇹 +251 Ethiopia</option>
+            <option value="+679">🇫🇯 +679 Fiji</option>
+            <option value="+358">🇫🇮 +358 Finland</option>
+            <option value="+241">🇬🇦 +241 Gabon</option>
+            <option value="+220">🇬🇲 +220 Gambia</option>
+            <option value="+995">🇬🇪 +995 Georgia</option>
+            <option value="+233">🇬🇭 +233 Ghana</option>
+            <option value="+30">🇬🇷 +30 Greece</option>
+            <option value="+502">🇬🇹 +502 Guatemala</option>
+            <option value="+224">🇬🇳 +224 Guinea</option>
+            <option value="+245">🇬🇼 +245 Guinea-Bissau</option>
+            <option value="+592">🇬🇾 +592 Guyana</option>
+            <option value="+509">🇭🇹 +509 Haiti</option>
+            <option value="+504">🇭🇳 +504 Honduras</option>
+            <option value="+36">🇭🇺 +36 Hungary</option>
+            <option value="+354">🇮🇸 +354 Iceland</option>
+            <option value="+62">🇮🇩 +62 Indonesia</option>
+            <option value="+98">🇮🇷 +98 Iran</option>
+            <option value="+964">🇮🇶 +964 Iraq</option>
+            <option value="+353">🇮🇪 +353 Ireland</option>
+            <option value="+972">🇮🇱 +972 Israel</option>
+            <option value="+39">🇮🇹 +39 Italy</option>
+            <option value="+1-876">🇯🇲 +1 Jamaica</option>
+            <option value="+81">🇯🇵 +81 Japan</option>
+            <option value="+962">🇯🇴 +962 Jordan</option>
+            <option value="+7">🇰🇿 +7 Kazakhstan</option>
+            <option value="+254">🇰🇪 +254 Kenya</option>
+            <option value="+686">🇰🇮 +686 Kiribati</option>
+            <option value="+383">🇽🇰 +383 Kosovo</option>
+            <option value="+965">🇰🇼 +965 Kuwait</option>
+            <option value="+996">🇰🇬 +996 Kyrgyzstan</option>
+            <option value="+856">🇱🇦 +856 Laos</option>
+            <option value="+371">🇱🇻 +371 Latvia</option>
+            <option value="+961">🇱🇧 +961 Lebanon</option>
+            <option value="+266">🇱🇸 +266 Lesotho</option>
+            <option value="+231">🇱🇷 +231 Liberia</option>
+            <option value="+218">🇱🇾 +218 Libya</option>
+            <option value="+423">🇱🇮 +423 Liechtenstein</option>
+            <option value="+370">🇱🇹 +370 Lithuania</option>
+            <option value="+352">🇱🇺 +352 Luxembourg</option>
+            <option value="+261">🇲🇬 +261 Madagascar</option>
+            <option value="+265">🇲🇼 +265 Malawi</option>
+            <option value="+60">🇲🇾 +60 Malaysia</option>
+            <option value="+960">🇲🇻 +960 Maldives</option>
+            <option value="+223">🇲🇱 +223 Mali</option>
+            <option value="+356">🇲🇹 +356 Malta</option>
+            <option value="+222">🇲🇷 +222 Mauritania</option>
+            <option value="+230">🇲🇺 +230 Mauritius</option>
+            <option value="+52">🇲🇽 +52 Mexico</option>
+            <option value="+691">🇫🇲 +691 Micronesia</option>
+            <option value="+373">🇲🇩 +373 Moldova</option>
+            <option value="+377">🇲🇨 +377 Monaco</option>
+            <option value="+976">🇲🇳 +976 Mongolia</option>
+            <option value="+382">🇲🇪 +382 Montenegro</option>
+            <option value="+212">🇲🇦 +212 Morocco</option>
+            <option value="+258">🇲🇿 +258 Mozambique</option>
+            <option value="+95">🇲🇲 +95 Myanmar</option>
+            <option value="+264">🇳🇦 +264 Namibia</option>
+            <option value="+977">🇳🇵 +977 Nepal</option>
+            <option value="+64">🇳🇿 +64 New Zealand</option>
+            <option value="+505">🇳🇮 +505 Nicaragua</option>
+            <option value="+227">🇳🇪 +227 Niger</option>
+            <option value="+234">🇳🇬 +234 Nigeria</option>
+            <option value="+47">🇳🇴 +47 Norway</option>
+            <option value="+968">🇴🇲 +968 Oman</option>
+            <option value="+92">🇵🇰 +92 Pakistan</option>
+            <option value="+507">🇵🇦 +507 Panama</option>
+            <option value="+675">🇵🇬 +675 Papua New Guinea</option>
+            <option value="+595">🇵🇾 +595 Paraguay</option>
+            <option value="+51">🇵🇪 +51 Peru</option>
+            <option value="+63">🇵🇭 +63 Philippines</option>
+            <option value="+48">🇵🇱 +48 Poland</option>
+            <option value="+351">🇵🇹 +351 Portugal</option>
+            <option value="+974">🇶🇦 +974 Qatar</option>
+            <option value="+40">🇷🇴 +40 Romania</option>
+            <option value="+7">🇷🇺 +7 Russia</option>
+            <option value="+250">🇷🇼 +250 Rwanda</option>
+            <option value="+966">🇸🇦 +966 Saudi Arabia</option>
+            <option value="+221">🇸🇳 +221 Senegal</option>
+            <option value="+381">🇷🇸 +381 Serbia</option>
+            <option value="+232">🇸🇱 +232 Sierra Leone</option>
+            <option value="+421">🇸🇰 +421 Slovakia</option>
+            <option value="+386">🇸🇮 +386 Slovenia</option>
+            <option value="+677">🇸🇧 +677 Solomon Islands</option>
+            <option value="+252">🇸🇴 +252 Somalia</option>
+            <option value="+34">🇪🇸 +34 Spain</option>
+            <option value="+94">🇱🇰 +94 Sri Lanka</option>
+            <option value="+249">🇸🇩 +249 Sudan</option>
+            <option value="+597">🇸🇷 +597 Suriname</option>
+            <option value="+46">🇸🇪 +46 Sweden</option>
+            <option value="+41">🇨🇭 +41 Switzerland</option>
+            <option value="+963">🇸🇾 +963 Syria</option>
+            <option value="+886">🇹🇼 +886 Taiwan</option>
+            <option value="+992">🇹🇯 +992 Tajikistan</option>
+            <option value="+255">🇹🇿 +255 Tanzania</option>
+            <option value="+66">🇹🇭 +66 Thailand</option>
+            <option value="+228">🇹🇬 +228 Togo</option>
+            <option value="+676">🇹🇴 +676 Tonga</option>
+            <option value="+1-868">🇹🇹 +1 Trinidad &amp; Tobago</option>
+            <option value="+216">🇹🇳 +216 Tunisia</option>
+            <option value="+90">🇹🇷 +90 Turkey</option>
+            <option value="+993">🇹🇲 +993 Turkmenistan</option>
+            <option value="+256">🇺🇬 +256 Uganda</option>
+            <option value="+380">🇺🇦 +380 Ukraine</option>
+            <option value="+598">🇺🇾 +598 Uruguay</option>
+            <option value="+998">🇺🇿 +998 Uzbekistan</option>
+            <option value="+678">🇻🇺 +678 Vanuatu</option>
+            <option value="+58">🇻🇪 +58 Venezuela</option>
+            <option value="+84">🇻🇳 +84 Vietnam</option>
+            <option value="+967">🇾🇪 +967 Yemen</option>
+            <option value="+260">🇿🇲 +260 Zambia</option>
+            <option value="+263">🇿🇼 +263 Zimbabwe</option>
+          </select>
+          <input type="tel" id="f-phone" placeholder="7911 123456" autocomplete="tel" />
+        </div>
+        <div class="field-error" id="err-contact">Please enter your email or phone number.</div>
+      </div>
+
+      <button id="intake-submit">Continue →</button>
+    </div>
+  </div>
+
+  <!-- Action choice screen -->
+  <div id="action-screen">
+    <h2 id="action-greeting">What would you like to do?</h2>
+    <p>Choose how you'd like to connect — we're here either way.</p>
+
+    <button class="action-btn" id="btn-live-agent">
+      <div class="action-btn-icon">💬</div>
+      <div class="action-btn-text">
+        <strong>Talk to a live agent</strong>
+        <span>Chat now and get answers instantly</span>
+      </div>
+    </button>
+
+    <a class="action-btn" id="btn-book" href="#" target="_blank" rel="noopener noreferrer">
+      <div class="action-btn-icon">📅</div>
+      <div class="action-btn-text">
+        <strong>Book an appointment</strong>
+        <span>Pick a time that works for you</span>
+      </div>
+    </a>
+  </div>
+
+  <!-- Messages (hidden until chat starts) -->
+  <div id="chat-msgs" role="log" aria-live="polite" style="display:none;">
+    <div id="typing">
+      <div id="typing-inner">
+        <div class="td"></div><div class="td"></div><div class="td"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Suggestion chips (hidden until chat starts) -->
+  <div id="chips" class="hidden">
+    <button class="chip" data-msg="What kind of people do you work with?">👋 Who is this for?</button>
+    <button class="chip" data-msg="I feel stuck and don't know what to do with my life">😔 I feel stuck</button>
+    <button class="chip" data-msg="I'm thinking about a career change but I'm scared">🔄 Career change</button>
+    <button class="chip" data-msg="How does the coaching actually work?">💡 How does it work?</button>
+    <button class="chip" data-msg="I'd like to book a session, what are the options?">📅 Book a session</button>
+    <button class="chip" data-msg="How much does it cost?">💷 Pricing</button>
+  </div>
+
+  <!-- Input (hidden until chat starts) -->
+  <div id="chat-bar" style="display:none;">
+    <div id="bar-inner">
+      <textarea id="chat-input" rows="1" placeholder="Type a message…" maxlength="1000" aria-label="Message"></textarea>
+      <button id="chat-send" disabled aria-label="Send">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <path d="M22 2L11 13" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div id="chat-foot">Powered by <a href="#" target="_blank">AI</a></div>
+
+<script>
+  const API  = '/api/chat';
+  let config = {};
+  let SESSION = 'sid_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  let leadData = {};
+
+  function ts() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+
+  function renderText(t) {
+    const d = document.createElement('div');
+    d.appendChild(document.createTextNode(t));
+    return d.innerHTML.replace(/\n/g, '<br>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  }
+
+  function addMsg(role, text, hasMeetingLink) {
+    const msgs   = document.getElementById('chat-msgs');
+    const typing = document.getElementById('typing');
+    const row    = document.createElement('div');
+    row.className = `msg-row ${role}`;
+
+    let meetingHtml = '';
+    if (hasMeetingLink && config.meetingLink) {
+      meetingHtml = `<a class="meeting-card" href="${config.meetingLink}" target="_blank" rel="noopener noreferrer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        ${config.meetingLabel || 'Book a Free Discovery Call'}
+      </a>`;
+    }
+
+    row.innerHTML = `
+      ${role === 'bot' ? `<span class="msg-sender">${config.botPersona || 'Aria'}</span>` : ''}
+      <span class="msg-bubble">${renderText(text)}</span>
+      ${meetingHtml}
+      <span class="msg-time">${ts()}</span>
+    `;
+    msgs.insertBefore(row, typing);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function showTyping(v) {
+    const t = document.getElementById('typing');
+    t.classList.toggle('show', v);
+    if (v) document.getElementById('chat-msgs').scrollTop = 9999;
+  }
+
+  async function sendMsg(text) {
+    const input = document.getElementById('chat-input');
+    const btn   = document.getElementById('chat-send');
+    btn.disabled = true; input.disabled = true;
+
+    addMsg('user', text);
+    document.getElementById('chips').classList.add('hidden');
+    showTyping(true);
+
+    try {
+      const res  = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, sessionId: SESSION, lead: leadData })
+      });
+      const data = await res.json();
+      showTyping(false);
+      addMsg('bot', data.reply || "Sorry, something went wrong.", data.hasMeetingLink);
+    } catch {
+      showTyping(false);
+      addMsg('bot', "I'm having trouble connecting right now. Please try again in a moment.");
+    }
+
+    input.disabled = false; btn.disabled = false; input.focus();
+  }
+
+  // ── Intake form ────────────────────────────────────────────────
+  function showError(id, show) {
+    document.getElementById(id).style.display = show ? 'block' : 'none';
+  }
+
+  document.getElementById('intake-submit').addEventListener('click', () => {
+    const name    = document.getElementById('f-name').value.trim();
+    const country = document.getElementById('f-country').value;
+    const email   = document.getElementById('f-email').value.trim();
+    const phone   = document.getElementById('f-phone').value.trim();
+    const dial    = document.getElementById('f-dialcode').value;
+
+    let valid = true;
+    showError('err-name',    false);
+    showError('err-country', false);
+    showError('err-contact', false);
+
+    if (!name)    { showError('err-name',    true); valid = false; }
+    if (!country) { showError('err-country', true); valid = false; }
+    if (!email && !phone) { showError('err-contact', true); valid = false; }
+
+    if (!valid) return;
+
+    leadData = { name, country, email, phone: phone ? dial + ' ' + phone : '' };
+
+    // Show action screen
+    document.getElementById('intake').style.display = 'none';
+    const as = document.getElementById('action-screen');
+    as.style.display = 'flex';
+    document.getElementById('action-greeting').textContent =
+      `Hi ${name.split(' ')[0]}, what would you like to do?`;
+  });
+
+  // ── Action screen ──────────────────────────────────────────────
+  document.getElementById('btn-live-agent').addEventListener('click', startChat);
+
+  function startChat() {
+    document.getElementById('action-screen').style.display = 'none';
+    document.getElementById('chat-msgs').style.display     = 'flex';
+    document.getElementById('chat-bar').style.display      = 'block';
+    document.getElementById('chips').classList.remove('hidden');
+
+    showTyping(true);
+    setTimeout(() => {
+      showTyping(false);
+      const first = leadData.name ? leadData.name.split(' ')[0] : 'there';
+      const greetings = [
+        `Hi ${first}! 👋 It's great to meet you. What's been on your mind lately — what's bringing you here today?`,
+        `Hey ${first}, really glad you're here. No pressure at all — just tell me a bit about what's going on for you.`,
+        `Hi ${first}! I'm here to help. What's the main thing you're hoping to work through or figure out?`,
+      ];
+      addMsg('bot', greetings[Math.floor(Math.random() * greetings.length)]);
+      document.getElementById('chat-input').focus();
+    }, 900);
+  }
+
+  // ── Wire input ─────────────────────────────────────────────────
+  const input = document.getElementById('chat-input');
+  const btn   = document.getElementById('chat-send');
+
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    btn.disabled = !input.value.trim();
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      const t = input.value.trim();
+      if (t && !btn.disabled) { input.value = ''; input.style.height = 'auto'; btn.disabled = true; sendMsg(t); }
+    }
+  });
+  btn.addEventListener('click', () => {
+    const t = input.value.trim();
+    if (t) { input.value = ''; input.style.height = 'auto'; btn.disabled = true; sendMsg(t); }
+  });
+
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const msg = chip.getAttribute('data-msg');
+      if (msg) sendMsg(msg);
+    });
+  });
+
+  // ── Init ───────────────────────────────────────────────────────
+  async function init() {
+    try {
+      const res = await fetch('/api/config');
+      config = await res.json();
+
+      document.getElementById('coach-name').textContent = config.botPersona || 'Aria';
+      document.getElementById('coach-sub').textContent  = `Assistant to ${config.coachName}`;
+      document.title = `Chat with ${config.botPersona || 'Aria'}`;
+      document.getElementById('header-cta').href        = config.meetingLink || '#';
+      document.getElementById('btn-book').href          = config.meetingLink || '#';
+
+      if (config.theme) {
+        const r = document.documentElement.style;
+        r.setProperty('--primary', config.theme.primary);
+        r.setProperty('--accent',  config.theme.accent);
+        r.setProperty('--light',   config.theme.light);
+      }
+    } catch {}
+  }
+
+  init();
+</script>
+
+</body>
+</html>
